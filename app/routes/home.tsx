@@ -1,12 +1,12 @@
+import * as React from "react";
+import { ErrorBoundary } from "react-error-boundary";
 import {
   dehydrate,
   HydrationBoundary,
   useQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import * as React from "react";
 import { useLoaderData } from "react-router";
-import { ErrorBoundary } from "react-error-boundary";
 import { getQueryClient } from "~/utils/query-client.js";
 
 import { postsQueryOptions } from "~/querys/posts";
