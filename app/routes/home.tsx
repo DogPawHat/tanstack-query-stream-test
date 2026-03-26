@@ -1,4 +1,16 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  dehydrate,
+  HydrationBoundary,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import * as React from "react";
+import { useLoaderData } from "react-router";
+import { ErrorBoundary } from "react-error-boundary";
+import { getQueryClient } from "~/utils/query-client.js";
+
+import { postsQueryOptions } from "~/querys/posts";
+
 import type { Route } from "./+types/home";
 
 export function meta(_: Route.MetaArgs) {
@@ -8,26 +20,26 @@ export function meta(_: Route.MetaArgs) {
   ];
 }
 
-interface Post {
-  id: number;
-  title: string;
-  body: string;
-  userId: number;
-}
+export async function loader() {
+  const queryClient = getQueryClient();
 
-async function fetchPosts(): Promise<Post[]> {
-  const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=10");
-  if (!res.ok) throw new Error("Failed to fetch posts");
-  return res.json();
-}
+  queryClient.prefetchQuery(postsQueryOptions);
 
-const postsQueryOptions = queryOptions({
-  queryKey: ["posts"] as const,
-  queryFn: fetchPosts,
-});
+  return { dehydratedState: dehydrate(queryClient) };
+}
 
 export default function Home() {
-  const { data, isPending, isError, error, refetch, isFetching } = useQuery(postsQueryOptions);
+  const { dehydratedState } = useLoaderData<typeof loader>();
+
+  return (
+    <HydrationBoundary state={dehydratedState}>
+      <HomeWithPosts />
+    </HydrationBoundary>
+  );
+}
+
+function HomeWithPosts() {
+  const { refetch, isFetching } = useQuery(postsQueryOptions);
 
   return (
     <main className="container mx-auto p-8 max-w-2xl">
@@ -42,21 +54,35 @@ export default function Home() {
         </button>
       </div>
 
-      {isPending && <p className="text-gray-500">Loading posts…</p>}
-
-      {isError && <p className="text-red-600">Error: {error.message}</p>}
-
-      {data && (
-        <ul className="space-y-4">
-          {data.map((post) => (
-            <li key={post.id} className="border rounded-lg p-4">
-              <p className="text-xs text-gray-400 mb-1">#{post.id}</p>
-              <h2 className="font-semibold capitalize mb-1">{post.title}</h2>
-              <p className="text-sm text-gray-600">{post.body}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ErrorBoundary
+        fallbackRender={({ error }) => (
+          <p className="text-red-600">Error: {(error as Error).message}</p>
+        )}
+      >
+        <React.Suspense
+          fallback={<p className="text-gray-500">Loading posts…</p>}
+        >
+          <PostsList />
+        </React.Suspense>
+      </ErrorBoundary>
     </main>
+  );
+}
+
+function PostsList() {
+  const { data } = useSuspenseQuery({
+    ...postsQueryOptions,
+  });
+
+  return (
+    <ul className="space-y-4">
+      {data.map((post) => (
+        <li key={post.id} className="border rounded-lg p-4">
+          <p className="text-xs text-gray-400 mb-1">#{post.id}</p>
+          <h2 className="font-semibold capitalize mb-1">{post.title}</h2>
+          <p className="text-sm text-gray-600">{post.body}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
