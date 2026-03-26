@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { Route } from "./+types/home";
 
 export function meta(_: Route.MetaArgs) {
@@ -21,11 +21,13 @@ async function fetchPosts(): Promise<Post[]> {
   return res.json();
 }
 
+const postsQueryOptions = queryOptions({
+  queryKey: ["posts"] as const,
+  queryFn: fetchPosts,
+});
+
 export default function Home() {
-  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ["posts"],
-    queryFn: fetchPosts,
-  });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery(postsQueryOptions);
 
   return (
     <main className="container mx-auto p-8 max-w-2xl">
@@ -42,9 +44,7 @@ export default function Home() {
 
       {isPending && <p className="text-gray-500">Loading posts…</p>}
 
-      {isError && (
-        <p className="text-red-600">Error: {error.message}</p>
-      )}
+      {isError && <p className="text-red-600">Error: {error.message}</p>}
 
       {data && (
         <ul className="space-y-4">

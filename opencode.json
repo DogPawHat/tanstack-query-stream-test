@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "lsp": {
+    "oxlint": {
+      "command": ["pnpm", "dlx", "oxlint", "--lsp"],
+      "extensions": ["ts", "tsx"]
+    },
+    "oxfmt": {
+      "command": ["pnpm", "dlx", "oxfmt", "--lsp"],
+      "extensions": ["ts", "tsx", "json"]
+    }
+  }
+}
